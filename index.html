@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>東京地下鉄ぶらり散策ナビ Ver.3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f8;color:#26364a;font-family:Meiryo,sans-serif}
+header{background:linear-gradient(135deg,#1264a3,#168a9b);color:white;text-align:center;padding:30px 15px}
+h1{font-size:24px;margin:0 0 10px}
+header p{margin:0;font-size:14px}
+main{max-width:650px;margin:auto;padding:18px 14px}
+.card{background:white;border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 4px 14px #00000010}
+h2{font-size:19px;margin-top:0}
+label{display:block;font-weight:bold;margin-bottom:8px}
+input{width:100%;padding:14px;border:1px solid #aab8c6;border-radius:9px;font-size:17px}
+button{width:100%;border:0;border-radius:10px;padding:14px;margin-top:12px;background:#1264a3;color:white;font-size:16px;font-weight:bold;cursor:pointer}
+button.green{background:#218466}
+button.light{background:#e8f1fa;color:#174b75}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid button{margin:0;font-size:14px}
+#status{font-size:14px;line-height:1.7;min-height:22px}
+.note{font-size:13px;color:#627386;line-height:1.8}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🚇 東京地下鉄ぶらり散策ナビ</h1>
+<p>気ままに途中下車。知らない東京を発見しよう。</p>
+</header>
+
+<main>
+<section class="card">
+<h2>📍 今いる駅から探す</h2>
+<label for="station">地下鉄駅名</label>
+<input id="station" placeholder="例：清澄白河、浅草、神保町">
+<button id="mapSearch">🗺️ 周辺観光スポットを地図で探す</button>
+<button id="webSearch" class="green">🔎 観光情報をWebで調べる</button>
+<button id="location" class="light">📡 現在地から探す</button>
+<p id="status" role="status" aria-live="polite"></p>
+</section>
+
+<section class="card">
+<h2>✨ 興味のある場所を探す</h2>
+<div class="grid">
+<button class="light" data-cat="歴史 史跡">🏯 歴史・史跡</button>
+<button class="light" data-cat="神社 寺">⛩️ 神社・お寺</button>
+<button class="light" data-cat="庭園 公園">🌳 庭園・公園</button>
+<button class="light" data-cat="美術館 博物館">🖼️ 美術館・博物館</button>
+<button class="light" data-cat="商店街 街歩き">🚶 商店街・街歩き</button>
+<button class="light" data-cat="穴場 観光スポット">✨ 穴場スポット</button>
+</div>
+</section>
+
+<section class="card">
+<h2>💡 使い方</h2>
+<p class="note">
+① 地下鉄の駅名を入力します。<br>
+② 地図検索またはWeb検索を選びます。<br>
+③ 興味のあるカテゴリーからも検索できます。<br>
+④ 気になる施設を選んで、営業時間や経路を確認しましょう。
+</p>
+<p class="note">
+※観光情報はGoogleマップ・Google検索で表示します。<br>
+※現在地検索には位置情報の許可が必要です。<br>
+※外部サービスの情報は訪問前に確認してください。
+</p>
+</section>
+</main>
+
+<script>
+const stationInput=document.getElementById("station");
+const statusBox=document.getElementById("status");
+
+function getStation(){
+ const value=stationInput.value.trim();
+ if(!value){
+  statusBox.textContent="先に駅名を入力してください。";
+  stationInput.focus();
+  return null;
+ }
+ return value.endsWith("駅")?value:value+"駅";
+}
+
+function openURL(url){
+ const win=window.open(url,"_blank","noopener,noreferrer");
+ if(!win){
+  statusBox.textContent="新しいタブを開けない場合は、ブラウザのポップアップ設定をご確認ください。";
+ }
+}
+
+function searchMap(category="観光スポット"){
+ const station=getStation();
+ if(!station)return;
+ statusBox.textContent=station+"周辺をGoogleマップで検索します。";
+ const query=station+" 周辺 "+category;
+ openURL("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(query));
+}
+
+function searchWeb(category="観光スポット おすすめ"){
+ const station=getStation();
+ if(!station)return;
+ statusBox.textContent=station+"周辺の観光情報を検索します。";
+ const query=station+" 周辺 "+category;
+ openURL("https://www.google.com/search?q="+encodeURIComponent(query));
+}
+
+function searchLocation(){
+ if(!navigator.geolocation){
+  statusBox.textContent="このブラウザでは位置情報を利用できません。";
+  return;
+ }
+ statusBox.textContent="現在地を取得しています…";
+ navigator.geolocation.getCurrentPosition(
+  position=>{
+   const lat=position.coords.latitude;
+   const lon=position.coords.longitude;
+   statusBox.textContent="現在地付近の観光スポットを地図で開きます。";
+   const query=lat+","+lon+" 観光スポット";
+   openURL("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(query));
+  },
+  error=>{
+   statusBox.textContent="位置情報を取得できませんでした。駅名を入力して検索してください。";
+  },
+  {enableHighAccuracy:true,timeout:10000,maximumAge:60000}
+ );
+}
+
+document.getElementById("mapSearch").addEventListener("click",()=>searchMap());
+document.getElementById("webSearch").addEventListener("click",()=>searchWeb());
+document.getElementById("location").addEventListener("click",searchLocation);
+
+document.querySelectorAll("[data-cat]").forEach(button=>{
+ button.addEventListener("click",()=>searchMap(button.dataset.cat));
+});
+
+stationInput.addEventListener("keydown",event=>{
+ if(event.key==="Enter")searchMap();
+});
+</script>
+</body>
+</html>
